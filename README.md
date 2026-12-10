@@ -187,6 +187,7 @@ Make changes if needed
 Build the one file - 
 python -m PyInstaller --onefile aegis_decrypt.py
 python -m PyInstaller --onefile aegis.py
+pyinstaller --onefile --add-data "LICENSE;." aegis.py  ## For License
 
 Push changes upstream - 
 

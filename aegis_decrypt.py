@@ -86,11 +86,30 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.license:
-        license_file = path.join(BASE_DIR, "LICENSE")
+
+        # First look inside the PyInstaller bundle.
+        if getattr(sys, "frozen", False):
+            license_file = path.join(sys._MEIPASS, "LICENSE")
+        else:
+            license_file = path.join(BASE_DIR, "LICENSE")
+
+        # Fall back to a LICENSE file beside the executable.
+        if not path.isfile(license_file):
+            license_file = path.join(
+                path.dirname(sys.executable),
+                "LICENSE"
+            )
+
+        if not path.isfile(license_file):
+            raise FileNotFoundError(
+                "LICENSE file not found in the application bundle "
+                "or beside the executable."
+            )
+
         with open(license_file, "r", encoding="utf-8") as file:
-            content = file.read()
-        print(content)
-        sys.exit()
+            print(file.read())
+
+        return
 
     if args.vault is None:
         search_dirs = [getcwd()]
