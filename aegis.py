@@ -31,7 +31,6 @@ class AegisArgumentParser(argparse.ArgumentParser):
 
         return help_text
 
-
 def main():
 
     AEGIS_DECRYPT_BUILD_TIMESTAMP = datetime.fromtimestamp(path.getmtime(sys.executable)).astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
@@ -43,7 +42,7 @@ def main():
 
     subparsers = parser.add_subparsers(
         dest="operation",
-        required=True
+        required=True,
     )
 
     subparsers.add_parser(
@@ -60,9 +59,13 @@ def main():
         help="Encrypt/Update an Aegis plaintext or encrypted database."
     )
 
+    # Make the operation case-insensitive.
+    if len(sys.argv) > 1:
+        sys.argv[1] = sys.argv[1].lower()
+
     args, remaining_args = parser.parse_known_args()
 
-    operation = args.operation.lower()
+    operation = args.operation
 
     if operation in ("e", "encrypt"):
         operation = "encrypt"

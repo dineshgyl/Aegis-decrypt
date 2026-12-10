@@ -6,27 +6,97 @@ A backup decryptor and OTP generator for the vault of the [Aegis Authenticator](
 [![](https://img.shields.io/static/v1?label=Codeberg&message=Aegis-decrypt&style=for-the-badge&logo=codeberg)](https://codeberg.org/scollovati/Aegis-decrypt)
 [![](https://img.shields.io/static/v1?label=Gitlab&message=Aegis-decrypt&style=for-the-badge&logo=gitlab)](https://gitlab.com/scollovati/Aegis-decrypt)
 [![](https://img.shields.io/static/v1?label=Github&message=Aegis-decrypt&style=for-the-badge&logo=github)](https://github.com/scollovati/Aegis-decrypt)
+
 ## Usage
+After installing it with Poetry, run `poetry run python aegis.py -h`.
 After installing it with Poetry, run `poetry run python aegis_decrypt.py -h`.
+After installing it with Poetry, run `poetry run python aegis_encrypt.py -h`.
 
-The output is:
+
+The output for aegis.py -h:
+
 ```
-usage: aegis_decrypt.py [-h] [--vault VAULT] [--entryname ENTRYNAME] [--issuer ISSUER] [--search SEARCH] [--output {csv,csv_otpauth,qrcode,json,otp,stdout}] [--password PASSWORD]
-                        [--license]
+usage: aegis.exe [-h] {decrypt,d,D,encrypt,e,E} ...
 
-Decrypt an Aegis vault and produce an output as requested. Exported and unencrypted files are placed in a folder `export/` created inside the folder where the vault is.
+Aegis vault encryption and decryption utility.
+
+positional arguments:
+  {decrypt,d,D,encrypt,e,E}
+    decrypt (d, D)      Decrypt an Aegis vault.
+    encrypt (e, E)      Encrypt/Update an Aegis plaintext or encrypted
+                        database.
 
 options:
   -h, --help            show this help message and exit
-  --vault VAULT         The encrypted Aegis vault file or a folder containing only Aegis vault files. If it is a folder, the most recent file is considered.
-  --entryname ENTRYNAME
-                        The name of the entry for which you want to generate the output.
-  --issuer ISSUER       The name of the issuer for which you want to generate the output.
-  --search SEARCH       Search for a string in all fields of all entries including the note field.
-  --output {csv,csv_otpauth,qrcode,json,otp,stdout}
-                        The output format. OTP generation is supported only for TOTP protocol. `qrcode` is the most suitable format for printing a paper backup. Default: otp
-  --password PASSWORD   The encryption password.
+```
+
+
+The output for aegis_decrypt.py -h:
+
+```
+usage: aegis_decrypt.py [-h] [--license] [--vault VAULT]
+                        [--password PASSWORD | --password-file PASSWORD_FILE]
+                        [--entryname ENTRYNAME] [--issuer ISSUER]
+                        [--search SEARCH]
+                        [--output {csv,csv_otpauth,json,otp,qrcode,stdout}]
+
+Aegis Decrypt v0.0.9. This program comes with ABSOLUTELY NO WARRANTY. This is
+free software, and you are welcome to redistribute it under certain
+conditions; type 'aegis_decrypt.py --license' for details. This program
+decrypts an Aegis vault and produce an output as requested. Exported and
+unencrypted files are placed in a folder export/ created inside the folder
+where the vault is.
+
+options:
+  -h, --help            show this help message and exit
   --license             Show license file.
+  --vault VAULT         The encrypted Aegis vault file or a folder containing
+                        only Aegis vault files. If it is a folder, the most
+                        recent file is considered.
+  --password PASSWORD   The vault password. Use it at your own risk since
+                        terminal history is usually saved on the device.
+  --password-file PASSWORD_FILE
+                        Read the vault password from the specified file.
+  --entryname ENTRYNAME
+                        The name of the entry for which you want to generate
+                        the output.
+  --issuer ISSUER       The name of the issuer for which you want to generate
+                        the output.
+  --search SEARCH       Search for a string in all fields of all entries
+                        including the note field.
+  --output {csv,csv_otpauth,json,otp,qrcode,stdout}
+                        The output format. OTP generation is supported only
+                        for TOTP protocol. `qrcode` is the most suitable
+                        format for printing a paper backup. Default: otp
+
+```
+
+
+The output for aegis_encrypt.py -h:
+
+```
+usage: aegis_encrypt.py [-h] [--license] [--plain PLAIN] [--output OUTPUT]
+                        [--no-edit]
+                        [--password PASSWORD | --password-file PASSWORD_FILE]
+
+Aegis Encrypt v0.0.9. This program comes with ABSOLUTELY NO WARRANTY. This is
+free software, and you are welcome to redistribute it under certain
+conditions; type 'aegis_encrypt.py --license' for details. Accepts either an
+encrypted Aegis vault or a plaintext Aegis database.
+
+options:
+  -h, --help            show this help message and exit
+  --license             Show license file.
+  --plain PLAIN, --input PLAIN
+                        Input Aegis JSON file (encrypted vault or plaintext
+                        database).
+  --output OUTPUT       Output directory for the decrypted and newly encrypted
+                        JSON files.
+  --no-edit             Skip the interactive note editor.
+  --password PASSWORD   The vault password. Use it at your own risk since
+                        terminal history is usually saved on the device.
+  --password-file PASSWORD_FILE
+                        Read the vault password from the specified file.
 ```
 
 ## Development Setup

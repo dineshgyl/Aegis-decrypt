@@ -2,7 +2,7 @@ import base64
 import io
 import json
 import os
-
+import uuid
 import cryptography
 import cryptography.exceptions
 from cryptography.hazmat.backends import default_backend
@@ -23,32 +23,54 @@ class AegisDB:
         self._db_path = db_path
         self._password = password.encode("utf-8")
 
-    def encrypt(self, entries: dict) -> None:
+    def encrypt(self, database: dict) -> None:
         """
-        Encrypts the given entries into an Aegis vault file at db_path.
+        Encrypt a complete Aegis database (version 3)
+        into an encrypted Aegis vault.
         """
 
-        # 1. Generate a random Master Key (32 bytes for AES-256)
+        if not isinstance(database, dict):
+            raise ValueError("Invalid Aegis database.")
+
+        if database.get("version") != 3:
+            raise ValueError("Unsupported Aegis database version.")
+
+        entries = database.get("entries")
+        groups = database.get("groups", [])
+
+        if not isinstance(entries, list):
+            raise ValueError("Invalid Aegis entries.")
+
+        if not isinstance(groups, list):
+            raise ValueError("Invalid Aegis groups.")
+
+        # Serialize the complete database.
+        payload = json.dumps(
+            database,
+            ensure_ascii=False
+        ).encode("utf-8")
+
+        # Generate random 256-bit master key.
         master_key = os.urandom(32)
 
-        # 2. Encrypt the Database Content
-        # The vault content is a JSON object wrapping the entries list
-        payload = json.dumps({"entries": entries}).encode("utf-8")
-
-        # AES-GCM encrypts payload using the Master Key
-        cipher_db = AESGCM(master_key)
+        # Encrypt database using AES-256-GCM.
         nonce_db = os.urandom(12)
-        # encrypt returns ciphertext + tag
-        encrypted_db = cipher_db.encrypt(nonce_db, payload, None)
 
-        # Split ciphertext and tag (last 16 bytes)
-        tag_db = encrypted_db[-16:]
+        encrypted_db = AESGCM(master_key).encrypt(
+            nonce_db,
+            payload,
+            None
+        )
+
         ciphertext_db = encrypted_db[:-16]
+        tag_db = encrypted_db[-16:]
 
-        # 3. Create a Password Slot (Type 1) to protect the Master Key
-        # Derive a key from the user password using Scrypt
+        # Generate password wrapping key using Scrypt.
         salt = os.urandom(32)
-        n, r, p = 16384, 8, 1  # Standard Aegis Scrypt parameters
+
+        n = 32768
+        r = 8
+        p = 1
 
         kdf = Scrypt(
             salt=salt,
@@ -56,41 +78,64 @@ class AegisDB:
             n=n,
             r=r,
             p=p,
-            backend=self._backend,
+            backend=self._backend
         )
+
         derived_key = kdf.derive(self._password)
 
-        # Encrypt the Master Key using the derived key
-        cipher_key = AESGCM(derived_key)
+        # Encrypt master key.
         nonce_key = os.urandom(12)
-        encrypted_master_key = cipher_key.encrypt(nonce_key, master_key, None)
 
-        tag_key = encrypted_master_key[-16:]
+        encrypted_master_key = AESGCM(derived_key).encrypt(
+            nonce_key,
+            master_key,
+            None
+        )
+
         ciphertext_key = encrypted_master_key[:-16]
+        tag_key = encrypted_master_key[-16:]
 
-        # 4. Construct the Vault JSON structure
+        # Construct password slot.
+        slot = {
+            "type": 1,
+            "uuid": str(uuid.uuid4()),
+            "key": ciphertext_key.hex(),
+            "key_params": {
+                "nonce": nonce_key.hex(),
+                "tag": tag_key.hex()
+            },
+            "n": n,
+            "r": r,
+            "p": p,
+            "salt": salt.hex(),
+            "repaired": True,
+            "is_backup": False
+        }
+
+        # Construct encrypted vault.
         vault_data = {
             "version": 1,
             "header": {
-                "slots": [
-                    {
-                        "type": 1,
-                        "salt": salt.hex(),
-                        "n": n,
-                        "r": r,
-                        "p": p,
-                        "key": ciphertext_key.hex(),
-                        "key_params": {"nonce": nonce_key.hex(), "tag": tag_key.hex()},
-                    }
-                ],
-                "params": {"nonce": nonce_db.hex(), "tag": tag_db.hex()},
+                "slots": [slot],
+                "params": {
+                    "nonce": nonce_db.hex(),
+                    "tag": tag_db.hex()
+                }
             },
-            "db": base64.b64encode(ciphertext_db).decode("utf-8"),
+            "db": base64.b64encode(
+                ciphertext_db
+            ).decode("utf-8")
         }
 
+        # Write encrypted vault.
         with io.open(self._db_path, "w", encoding="utf-8") as f:
-            json.dump(vault_data, f, indent=4)
-
+            json.dump(
+                vault_data,
+                f,
+                indent=4,
+                ensure_ascii=False
+            )
+    
     # decrypt the Aegis vault file to a Python object
     def decrypt(self) -> dict:
         with io.open(self._db_path, "r", encoding="utf-8") as f:
@@ -163,11 +208,19 @@ class AegisDB:
     def get_all(self) -> list:
         return self.decrypt()["entries"]
 
-    def get_groups(self) -> dict:
+    #def get_groups(self) -> dict:
+    #    return self.decrypt()["groups"]
+    def get_groups(self) -> list:
         return self.decrypt()["groups"]
-
+        
+    #def get_group_by_uuid(self, uuid: str) -> str:
+    #    return self.get_groups().get(uuid, "GROUP NOT FOUND")
     def get_group_by_uuid(self, uuid: str) -> str:
-        return self.get_groups().get(uuid, "GROUP NOT FOUND")
+        for group in self.get_groups():
+            if group.get("uuid") == uuid:
+                return group.get("name", "GROUP NAME NOT FOUND")
+
+        return "GROUP NOT FOUND"
 
     def get_by_name(self, name: str, issuer: str) -> list:
         entries_found = []

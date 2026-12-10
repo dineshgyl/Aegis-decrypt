@@ -11,6 +11,7 @@ from os import path, getcwd
 import os
 from glob import glob
 from importlib.metadata import version
+import re
 
 from src.aegis_db import AegisDB
 from src.output import Output
@@ -20,8 +21,10 @@ def main() -> None:
     """
     Aegis decryptor main function.
     """
-    AEGIS_DECRYPT_BUILD_TIMESTAMP = datetime.fromtimestamp(path.getmtime(sys.executable)).astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
-    print(f"Build timestamp: {AEGIS_DECRYPT_BUILD_TIMESTAMP}", flush=True)
+    #AEGIS_DECRYPT_BUILD_TIMESTAMP = datetime.fromtimestamp(path.getmtime(sys.executable)).astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
+    #print(f"Build timestamp: {AEGIS_DECRYPT_BUILD_TIMESTAMP}", flush=True)
+    BASE_DIR = path.dirname(path.abspath(__file__))
+
     parser = argparse.ArgumentParser(
         prog="aegis_decrypt.py",
         description="Aegis Decrypt v"
@@ -83,7 +86,8 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.license:
-        with open("LICENSE", "r") as file:
+        license_file = path.join(BASE_DIR, "LICENSE")
+        with open(license_file, "r", encoding="utf-8") as file:
             content = file.read()
         print(content)
         sys.exit()
@@ -97,8 +101,16 @@ def main() -> None:
 
         # Search all directories for vault files
         vault_files = []
+
         for directory in search_dirs:
-            vault_files.extend(glob(path.join(directory, "aegis-backup*.json")))
+            candidates = glob(path.join(directory, "aegis-backup*.json"))
+
+            for vault_file in candidates:
+                if is_ignored_vault_file(vault_file):
+                    print(f"Ignoring file: {path.basename(vault_file)}", flush=True)
+                    continue
+
+                vault_files.append(vault_file)
 
         if not vault_files:
             searched_dirs = "\n".join(f"  {d}" for d in search_dirs)
@@ -119,14 +131,28 @@ def main() -> None:
 
         args.vault = sorted_vault_files[0]
         print(f"No vault specified. Using file: {args.vault}", flush=True)
-        
+
+    # If someone directly specifies an ignored file using --vault, you can reject it too.   
+    if path.isfile(args.vault) and is_ignored_vault_file(args.vault):
+        raise ValueError(
+            f"Ignoring generated/non-encrypted file: {args.vault}"
+        )
 
     if path.isfile(args.vault):
         db = AegisDB(args.vault, _get_password(args))
     elif path.isdir(args.vault):
-        vault_files = glob(
-            path.join(args.vault, "aegis-backup*.json")
-        )  # Get only JSON files in the folder
+        vault_files = []
+
+        candidates = glob(path.join(args.vault, "aegis-backup*.json"))
+
+        for vault_file in candidates:
+            if is_ignored_vault_file(vault_file):
+                print(f"Ignoring file: {path.basename(vault_file)}", flush=True)
+                continue
+
+            vault_files.append(vault_file)
+            # Get only JSON files in the folder
+
         if not vault_files:
             raise ValueError(
                 f"Directory {args.vault} contains no aegis-backup*.json vault files."
@@ -147,26 +173,48 @@ def main() -> None:
     else:
         raise ValueError(f"Invalid file or folder: {args.vault}")
 
+    # Get the complete decrypted database.
+    database = db.decrypt()
+
+    # Extract entries for searching and filtering.
+    all_entries = database.get("entries", [])
+
+
     if args.search is not None:
         entries = db.search(args.search)
         print(f"Found {len(entries)} entries matching search term '{args.search}'.")
     elif args.entryname is None and args.issuer is None:
-        entries = db.get_all()
+        entries = all_entries
         print(f"Found {len(entries)} entries.")
     else:
-        entries = db.get_by_name(args.entryname, args.issuer)
-        print(
-            f"Found {len(entries)} entries filtering by {args.entryname} entry name and {args.issuer} issuer."
-        )
+        entries = [
+            entry for entry in all_entries
+            if (
+                args.entryname is None
+                or args.entryname.lower() in entry.get("name", "").lower()
+            )
+            and (
+                args.issuer is None
+                or args.issuer.lower() in entry.get("issuer", "").lower()
+            )
+        ]
 
+        print(
+            f"Found {len(entries)} entries filtering by "
+            f"{args.entryname} entry name and {args.issuer} issuer."
+        )
+        
     if entries:
         output = Output(
-            entries=entries,
+            database=database,
             entry_name=args.entryname,
             export_base_path=path.dirname(db.get_db_path()),
             search_term=args.search,
             source_filename=db.get_db_path()
         )
+
+        # Keep only the matching entries for CSV, OTP, QR code, etc.
+        output._entries = entries
 
         match args.output:
             case "csv":
@@ -233,6 +281,22 @@ def _get_password(args) -> str:
     # 5. Interactive prompt
     return getpass.getpass("Vault password: ") 
 
+def is_ignored_vault_file(filename):
+    stem = path.splitext(path.basename(filename))[0].lower()
+
+    # Remove timestamp suffix, e.g. -20261210-091044.
+    stem = re.sub(r"-\d{8}-\d{6}$", "", stem)
+
+    # Remove numeric suffix, e.g. -1, -2.
+    stem = re.sub(r"-\d+$", "", stem)
+
+    return stem.endswith((
+        "-updated",
+        "-decrypted",
+        "-edited",
+        "-edited-uncrypted",
+        "-plain",
+    ))
 
 if __name__ == "__main__":
     try:

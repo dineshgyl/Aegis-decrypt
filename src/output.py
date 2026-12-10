@@ -20,13 +20,14 @@ class Output:
     """
     def __init__(
         self,
-            entries: list,
+            database: dict,
             entry_name: str | None = None,
             export_base_path: str = ".",
             search_term: str | None = None,
             source_filename: str | None = None,
     ) -> None:
-        self._entries = entries
+        self._database = database
+        self._entries = database.get("entries", [])
         self._search_term = search_term
         
         # ----------------------------
@@ -194,7 +195,13 @@ class Output:
         # TODO add aegis headers and groups
         path = self.file_path + ".json"
         with io.open(path, "w", encoding="utf-8") as f:
-            f.write(json.dumps(self._entries, indent=4))
+            json.dump(
+                self._database,
+                f,
+                indent=4,
+                ensure_ascii=False
+            )
+    
             print(
                 'WARNING! The produced unencrypted JSON has not the same structure of the Aegis unencrypted export. This JSON contains only the "entries" array.'
             )
