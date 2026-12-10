@@ -9,11 +9,13 @@ A backup decryptor and OTP generator for the vault of the [Aegis Authenticator](
 
 ## Usage
 After installing it with Poetry, run `poetry run python aegis.py -h`.
+
 After installing it with Poetry, run `poetry run python aegis_decrypt.py -h`.
+
 After installing it with Poetry, run `poetry run python aegis_encrypt.py -h`.
 
 
-The output for aegis.py -h:
+The output for `aegis.py -h`:
 
 ```
 usage: aegis.exe [-h] {decrypt,d,D,encrypt,e,E} ...
@@ -31,7 +33,7 @@ options:
 ```
 
 
-The output for aegis_decrypt.py -h:
+The output for `aegis_decrypt.py -h`:
 
 ```
 usage: aegis_decrypt.py [-h] [--license] [--vault VAULT]
@@ -72,7 +74,7 @@ options:
 ```
 
 
-The output for aegis_encrypt.py -h:
+The output for `aegis_encrypt.py -h`:
 
 ```
 usage: aegis_encrypt.py [-h] [--license] [--plain PLAIN] [--output OUTPUT]
