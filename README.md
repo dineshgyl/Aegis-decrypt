@@ -65,3 +65,66 @@ Contributions are welcome. Some ideas to implement:
 - [combolek](https://github.com/combolek)
 - [juergenhoetzel](https://github.com/juergenhoetzel)
 - [dineshgyl](https://github.com/dineshgyl)
+
+## myreadmne
+
+```
+PS C:\Users\BharatGoyal\Downloads\Python> & c:/Users/BharatGoyal/Downloads/Python/.venv/Scripts/python.exe c:/Users/BharatGoyal/Downloads/Python/Aegis-decrypt/aegis_decrypt.py --vault "C:\Users\BharatGoyal\Downloads\Python\Aegis-decrypt\aegis-backup-20251127-165400.json" --output csv --password xx
+
+& c:/Users/BharatGoyal/Downloads/Python/.venv/Scripts/python.exe c:/Users/BharatGoyal/Downloads/Python/Aegis-decrypt/aegis_decrypt.py --vault "C:\Users\BharatGoyal\Downloads\Python\Aegis-decrypt\aegis-backup-20251127-165400.json" --output csv --password xx
+  c:/Users/BharatGoyal/Downloads/Python/.venv/Scripts/python.exe c:/Users/BharatGoyal/Downloads/Python/Aegis-decrypt/aegis_decrypt.py   --password XX
+
+pyinstaller --onefile aegis_decrypt.py        
+
+Due to 
+import importlib.metadata
+VERSION = importlib.metadata.version("aegis_decrypt")
+
+pip install -e .
+python -m aegis_decrypt
+
+
+
+Option 2: Repair the current venv
+
+If you don't want to recreate it, reinstall PyInstaller into the active environment:
+
+python -m pip uninstall pyinstaller
+python -m pip install --force-reinstall pyinstaller
+
+python -m PyInstaller --onefile aegis_decrypt.py
+
+
+WITH UPX
+winget install --id UPX.UPX
+
+
+pyinstaller --clean --onefile --log-level=INFO aegis_decrypt.py
+
+After UPX is installed and is in the path, python will compress the DLL on fly file size is small.
+
+==================================================================================
+Updates changes from master in GitHub.com
+
+cd C:\Users\BharatGoyal\Downloads\Python\Aegis-decrypt
+git status
+git pull
+
+Make changes if needed
+
+Build the one file - 
+python -m PyInstaller --onefile aegis_decrypt.py
+python -m PyInstaller --onefile aegis.py
+
+Push changes upstream - 
+
+git status
+git diff 
+git add .
+git commit -m "Describe your changes"
+git push
+Publish the release manually
+
+/drives/c/Users/BharatGoyal/Downloads/Python/Aegis-decrypt/aegis_decrypt.exe --search "ibm cloud"
+/drives/c/Users/BharatGoyal/Downloads/Python/Aegis-decrypt/aegis.exe d --search "ibm cloud"
+```
