@@ -31,9 +31,18 @@ class AegisArgumentParser(argparse.ArgumentParser):
 
         return help_text
 
+# This gives you consistent behaviour whether running the .py script or the PyInstaller .exe. otherwise when running aegis.py it gives exe timestamp of python.exe
+def get_build_timestamp():
+    build_file = sys.executable if getattr(sys, "frozen", False) else __file__
+
+    return datetime.fromtimestamp(
+        path.getmtime(build_file)
+    ).astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
+
+
 def main():
 
-    AEGIS_DECRYPT_BUILD_TIMESTAMP = datetime.fromtimestamp(path.getmtime(sys.executable)).astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
+    AEGIS_DECRYPT_BUILD_TIMESTAMP = get_build_timestamp()
     print(f"Build timestamp: {AEGIS_DECRYPT_BUILD_TIMESTAMP}", flush=True)
     
     parser = AegisArgumentParser(
