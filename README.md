@@ -205,4 +205,8 @@ Requirments for packages:
 cd ~/Aegis-decrypt
 python3 -m pip install pipreqs
 pipreqs . --force --ignore .venv,build,dist
+
+
+Install:
+python3 -m pip install -r requirements.txt
 ```
