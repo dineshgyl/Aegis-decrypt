@@ -185,10 +185,19 @@ git pull
 Make changes if needed
 
 Build the one file - 
+python3 -m pip install pyinstaller
+
 python -m PyInstaller --onefile aegis_decrypt.py
 python -m PyInstaller --onefile aegis.py
 pyinstaller --onefile --add-data "LICENSE;." aegis.py  ## For License
 
+Linux:
+pyinstaller --clean --onefile \
+    --name Aegis \
+    --add-data "LICENSE:." \
+    aegis.py
+
+    
 Push changes upstream - 
 
 git status
