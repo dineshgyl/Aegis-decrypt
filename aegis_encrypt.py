@@ -328,12 +328,8 @@ def main() -> None:
     args.output = encrypted_output
     output_abs = path.abspath(args.output)
 
-    # Edit notes unless --no-edit was specified.
-    if not args.no_edit:
-        edit_notes(entries)
-
-    # Save the optional decrypted plaintext copy for encrypted input.
-    # It contains the database after note editing, matching the encrypted output.
+    # Save the original decrypted plaintext copy BEFORE opening the editor.
+    # This copy remains available even if the user later cancels editing.
     if is_encrypted and save_plaintext:
 
         if path.abspath(decrypted_output) in (input_abs, output_abs):
@@ -343,31 +339,18 @@ def main() -> None:
 
         write_database_json(database, decrypted_output)
         print(
-            f"Decrypted plaintext database saved to: {decrypted_output}",
+            f"Original decrypted plaintext database saved to: {decrypted_output}",
             flush=True,
         )
 
-    # When the input is already plaintext, preserve a separate copy of the
-    # edited database using the requested filename.
-    if is_plaintext and not args.no_edit:
-        edited_output = choose_output_path(
-            output_dir,
-            base_stem + "-edited-uncrypted",
-            protected_paths=[args.plain, args.output],
-        )
-
-        if path.abspath(edited_output) in (input_abs, output_abs):
-            raise ValueError(
-                "The edited plaintext output path conflicts with another file."
-            )
-
-        write_database_json(database, edited_output)
-        print(
-            f"Edited plaintext database saved to: {edited_output}",
-            flush=True,
-        )
+    # Edit notes unless --no-edit was specified.
+    if not args.no_edit:
+        edit_notes(entries)
 
     # Encrypt the complete database, including all top-level fields.
+    # The edited plaintext save prompt is deliberately shown AFTER encryption
+    # succeeds, regardless of whether the input was encrypted, plaintext,
+    # or an Android export.
     db = AegisDB(args.output, password)
     db.encrypt(database)
 
@@ -375,6 +358,31 @@ def main() -> None:
         f"Encryption completed successfully. Output: {args.output}",
         flush=True,
     )
+
+    # Ask whether to save the edited plaintext database as a separate file.
+    # This applies to plaintext, Android-export, and encrypted inputs.
+    if not args.no_edit:
+        if ask_save_edited_plaintext():
+            edited_output = choose_output_path(
+                output_dir,
+                base_stem + "-edited-uncrypted",
+                protected_paths=[
+                    args.plain,
+                    args.output,
+                    decrypted_output if is_encrypted and save_plaintext else args.plain,
+                ],
+            )
+
+            if path.abspath(edited_output) in (input_abs, output_abs):
+                raise ValueError(
+                    "The edited plaintext output path conflicts with another file."
+                )
+
+            write_database_json(database, edited_output)
+            print(
+                f"Edited plaintext database saved to: {edited_output}",
+                flush=True,
+            )
 
     # Compare the new encrypted vault against the original input.
     if comparison_mode == "encrypted":
@@ -451,6 +459,25 @@ def ask_save_plaintext(no_edit: bool = False) -> bool:
             "Would you like to save a decrypted plaintext JSON copy?\n\n"
             "The plaintext copy will contain your TOTP secrets and should "
             "be kept secure.",
+            parent=root,
+        )
+    finally:
+        root.destroy()
+
+
+def ask_save_edited_plaintext() -> bool:
+    """Ask whether to save a separate copy of the edited plaintext database."""
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        root.attributes("-topmost", True)
+        return messagebox.askyesno(
+            "Save edited plaintext database",
+            "Would you like to save a separate copy of the database "
+            "with your edited notes?\n\n"
+            "This file will contain your TOTP secrets and should be "
+            "kept secure.",
             parent=root,
         )
     finally:
