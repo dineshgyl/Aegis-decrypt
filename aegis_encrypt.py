@@ -24,10 +24,15 @@ from tkinter import messagebox, scrolledtext
 from glob import glob
 from os import path, getcwd
 from datetime import datetime
-from importlib.metadata import version
+from importlib.metadata import version, PackageNotFoundError
 
 from src.aegis_db import AegisDB
 
+def get_program_version():
+    try:
+        return version("aegis_decrypt")
+    except PackageNotFoundError:
+        return "Development"
 
 def main() -> None:
     """
@@ -40,7 +45,7 @@ def main() -> None:
     BASE_DIR = path.dirname(path.abspath(__file__))
 
     try:
-        program_version = version("aegis_decrypt")
+        program_version = get_program_version()
     except Exception:
         program_version = "unknown"
 

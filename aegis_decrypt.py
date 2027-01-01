@@ -10,13 +10,19 @@ import keyring
 from os import path, getcwd
 import os
 from glob import glob
-from importlib.metadata import version
+from importlib.metadata import version, PackageNotFoundError
 import re
 
 from src.aegis_db import AegisDB
 from src.output import Output
 from datetime import datetime
 
+def get_program_version():
+    try:
+        return version("aegis_decrypt")
+    except PackageNotFoundError:
+        return "Development"
+    
 def main() -> None:
     """
     Aegis decryptor main function.
@@ -28,7 +34,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         prog="aegis_decrypt.py",
         description="Aegis Decrypt v"
-        + version("aegis_decrypt")
+        + get_program_version()
         + ". This program comes with ABSOLUTELY NO WARRANTY. This is free software, and you are welcome to redistribute it under certain conditions; type 'aegis_decrypt.py --license' for details. "
         "This program decrypts an Aegis vault and produce an output as requested. Exported and unencrypted files are placed in a folder `export/` created inside the folder where the vault is.",
         add_help=True,
