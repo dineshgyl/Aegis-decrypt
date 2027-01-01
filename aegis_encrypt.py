@@ -28,6 +28,20 @@ from importlib.metadata import version, PackageNotFoundError
 
 from src.aegis_db import AegisDB
 
+def safe_keyring_get_password(service, username):
+    """Retrieve a password only when a usable keyring backend exists."""
+    try:
+        backend = keyring.get_keyring()
+
+        if backend.priority < 1:
+            return None
+
+        return keyring.get_password(service, username)
+
+    except Exception as exc:
+        print(f"Keyring unavailable: {exc}")
+        return None
+    
 def get_program_version():
     try:
         return version("aegis_decrypt")
@@ -735,7 +749,7 @@ def _get_password(args) -> str:
 
     # 4. Windows/Linux Credential Manager
 
-    password = keyring.get_password("aegis_decrypt", "vault")
+    password = safe_keyring_get_password("aegis_decrypt", "vault")
 
     if password is not None:
         print("Password found in OS Credential Manager.")

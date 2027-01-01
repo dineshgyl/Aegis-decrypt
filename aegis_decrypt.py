@@ -17,6 +17,20 @@ from src.aegis_db import AegisDB
 from src.output import Output
 from datetime import datetime
 
+def safe_keyring_get_password(service, username):
+    """Retrieve a password only when a usable keyring backend exists."""
+    try:
+        backend = keyring.get_keyring()
+
+        if backend.priority < 1:
+            return None
+
+        return keyring.get_password(service, username)
+
+    except Exception as exc:
+        print(f"Keyring unavailable: {exc}")
+        return None
+    
 def get_program_version():
     try:
         return version("aegis_decrypt")
@@ -298,7 +312,7 @@ def _get_password(args) -> str:
         ## Get the password - python -m keyring get aegis_decrypt vault
         ## update the password - python -m keyring set aegis_decrypt vault
         ## Delete the password - python -m keyring del aegis_decrypt vault
-    password = keyring.get_password("aegis_decrypt", "vault")
+    password = safe_keyring_get_password("aegis_decrypt", "vault")
     if password is not None:
         print("Password found in OS Credential Manager.")
         return password
