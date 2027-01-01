@@ -200,4 +200,13 @@ Publish the release manually
 
 /drives/c/Users/BharatGoyal/Downloads/Python/Aegis-decrypt/aegis_decrypt.exe --search "ibm cloud"
 /drives/c/Users/BharatGoyal/Downloads/Python/Aegis-decrypt/aegis.exe d --search "ibm cloud"
+
+Requirments for packages:
+cd ~/Aegis-decrypt
+python3 -m pip install pipreqs
+pipreqs . --force --ignore .venv,build,dist
+
+
+Install:
+python3 -m pip install -r requirements.txt
 ```
